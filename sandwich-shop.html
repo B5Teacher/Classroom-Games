@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sandwich Shop — And / But</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #14211f; }
+:root { --ink:#18302d; --h2:#0E7C7B; --h2d:#08504f; --h2l:#d7efec; --h3:#B8336A; --h3d:#7a1f45; --h3l:#f7dce7; --paper:#f4f7f5; --line:#d5dfdc; --red:#c62828; --gold:#e3a72f; --no:#c62828; }
+body { font-family: "Segoe UI", -apple-system, Roboto, sans-serif; color: var(--ink); user-select: none; }
+#stage { position: absolute; width: 1600px; height: 900px; left: 50%; top: 50%; background: var(--paper); overflow: hidden; }
+.band { position: absolute; left: 0; right: 0; top: 0; height: 64px; background: var(--h2); color: #fff; display: flex; align-items: center; padding: 0 40px; justify-content: space-between; }
+.band .t { font-size: 22px; letter-spacing: 3px; font-weight: 700; text-transform: uppercase; }
+.band .btns { display: flex; gap: 10px; }
+.band button { font: inherit; font-size: 20px; font-weight: 700; border: none; border-radius: 999px; padding: 6px 18px; cursor: pointer; background: #fff; color: var(--h2d); }
+.band button.on { background: var(--gold); color: var(--ink); }
+#left { position: absolute; left: 36px; top: 84px; width: 760px; bottom: 24px; display: flex; flex-direction: column; gap: 10px; }
+.cat { background: #fff; border-radius: 14px; padding: 10px 16px 12px; box-shadow: 0 6px 16px rgba(24,48,45,.07); border-left: 8px solid var(--line); cursor: pointer; }
+.cat.cur { border-left-color: var(--h2); box-shadow: 0 8px 22px rgba(14,124,123,.22); }
+.cat h3 { font-size: 22px; letter-spacing: 2px; color: #5f716d; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.cat h3 span { letter-spacing: 0; font-weight: 600; font-size: 20px; color: #9aaaa6; }
+.items { display: flex; flex-wrap: wrap; gap: 8px; }
+.it { font-size: 25px; font-weight: 700; padding: 5px 16px; border-radius: 999px; background: #eef3f1; border: 3px solid transparent; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.it .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(0,0,0,.15); }
+.it.want { background: var(--h2l); border-color: var(--h2); color: var(--h2d); }
+.it.want::after { content: "✔"; }
+.it.no { background: #fde3e3; border-color: var(--no); color: var(--no); text-decoration: line-through; }
+.it.no::after { content: "✘"; text-decoration: none; display: inline-block; }
+#right { position: absolute; left: 830px; right: 36px; top: 84px; bottom: 24px; display: flex; flex-direction: column; }
+.ask { background: var(--h2d); color: #fff; border-radius: 16px; padding: 12px 24px; font-size: 38px; font-weight: 800; display: flex; align-items: center; gap: 16px; }
+.ask small { font-size: 22px; font-weight: 600; color: #cfe9e6; letter-spacing: 2px; }
+#sand { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+#nos { position: absolute; right: 6px; top: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+#nos div { font-size: 22px; font-weight: 700; color: var(--no); background: #fde3e3; border-radius: 999px; padding: 3px 14px; text-decoration: line-through; }
+.say { background: #fff; border-radius: 16px; box-shadow: 0 8px 22px rgba(24,48,45,.1); padding: 16px 24px; min-height: 150px; border-left: 10px solid var(--gold); cursor: pointer; position: relative; }
+.say .lab { font-size: 18px; letter-spacing: 2px; font-weight: 800; color: #9aaaa6; }
+#sent { font-size: 34px; line-height: 1.4; font-weight: 600; margin-top: 4px; }
+#sent .c { color: var(--red); font-weight: 900; padding: 0 1px; font-size: 40px; }
+#sent .and { color: var(--h2); font-weight: 800; }
+#sent .but { color: var(--h3); font-weight: 800; }
+.say.hide #sent { filter: blur(14px); opacity: .5; }
+.say .tap { position: absolute; right: 18px; top: 12px; font-size: 18px; color: #9aaaa6; font-weight: 700; }
+#help { position: absolute; left: 22px; bottom: 4px; font-size: 16px; color: #b9c6c3; }
+</style></head><body><div id="stage">
+<div class="band"><div class="t">Sandwich Shop · Order with , and / , but</div>
+  <div class="btns"><button id="ox" class="on" title="Comma before and in a list">List comma before "and": ON</button><button id="reset">New order</button></div></div>
+<div id="left"></div>
+<div id="right">
+  <div class="ask"><small id="step">1 / 5</small><span id="q">What bread do you want?</span></div>
+  <div id="sand"><svg id="svg" width="660" height="470" viewBox="0 0 660 470"></svg><div id="nos"></div></div>
+  <div class="say hide" id="say"><div class="lab">THE CUSTOMER SAYS</div><div class="tap">click to show / hide</div><div id="sent"></div></div>
+</div>
+<div id="help">Click a food: 1× = want ✔ · 2× = don't want ✘ · 3× = off · ← → change the question · S show sentence · F full screen</div>
+</div><script>
+const CATS = [
+  { k:'bread', name:'BREAD', q:'What bread do you want?', one:true, items:[['white','#f3dcae'],['wheat','#b47c45'],['Italian','#e4b56b'],['flatbread','#ead2a0']] },
+  { k:'meat', name:'MEAT', q:'What meat do you want?', items:[['turkey','#e9c6a0'],['ham','#f1a1aa'],['beef','#8a4a3a'],['chicken','#efd7ad'],['bacon','#c2504b'],['tuna','#d8cbb0']] },
+  { k:'cheese', name:'CHEESE', q:'Do you want cheese?', items:[['American cheese','#f5b52e'],['Swiss cheese','#f6e38a']] },
+  { k:'veg', name:'VEGETABLES', q:'What vegetables do you want?', items:[['lettuce','#6cb247'],['tomatoes','#d93b2f'],['onions','#b07ab8'],['pickles','#5f8f2f'],['green peppers','#3e9440'],['olives','#2b2b2b'],['cucumbers','#9ccf6a'],['jalapeños','#2f7a2a']] },
+  { k:'sauce', name:'SAUCE', q:'What sauce do you want?', items:[['mayo','#f6f0d6'],['mustard','#e2b204'],['ranch','#f1f1ee'],['ketchup','#c62f22']] },
+];
+const state = {}; // name -> 'want' | 'no'
+let bread = null, cur = 0, oxford = true;
+const left = document.getElementById('left');
+CATS.forEach((c, ci) => {
+  const d = document.createElement('div'); d.className = 'cat'; d.dataset.ci = ci;
+  d.innerHTML = '<h3>' + c.name + '<span>' + c.q + '</span></h3><div class="items"></div>';
+  c.items.forEach(([n, col]) => {
+    const b = document.createElement('div'); b.className = 'it'; b.innerHTML = '<span class="sw" style="background:' + col + '"></span>' + n;
+    b.addEventListener('click', e => {
+      e.stopPropagation(); cur = ci;
+      if (c.one) { bread = (bread === n) ? null : n; }
+      else { const s = state[n]; state[n] = !s ? 'want' : s === 'want' ? 'no' : undefined; if (!state[n]) delete state[n]; }
+      render();
+    });
+    d.querySelector('.items').appendChild(b);
+  });
+  d.addEventListener('click', () => { cur = ci; render(); });
+  left.appendChild(d);
+});
+function list(arr, word){
+  const W = '<span class="' + (word === 'and' ? 'and' : 'or') + '">' + word + '</span>';
+  const C = '<span class="c">,</span>';
+  if (arr.length === 1) return arr[0];
+  if (arr.length === 2) return arr[0] + ' ' + W + ' ' + arr[1];
+  return arr.slice(0, -1).join(C + ' ') + (oxford ? C : '') + ' ' + W + ' ' + arr[arr.length - 1];
+}
+function sentence(){
+  const wants = [], nos = [];
+  CATS.slice(1).forEach(c => c.items.forEach(([n]) => { if (state[n] === 'want') wants.push(n); if (state[n] === 'no') nos.push(n); }));
+  if (!bread && !wants.length && !nos.length) return '<span style="color:#9aaaa6">Choose the food…</span>';
+  let s = 'I want ';
+  if (bread) s += bread + ' bread' + (wants.length ? ' with ' + list(wants, 'and') : '');
+  else s += wants.length ? list(wants, 'and') : 'a sandwich';
+  if (nos.length) s += '<span class="c">,</span> <span class="but">but</span> I don\'t want ' + list(nos, 'or');
+  return s + '.';
+}
+// --- drawing ---
+const svg = document.getElementById('svg'); const NS = 'http://www.w3.org/2000/svg';
+const colOf = n => { for (const c of CATS) for (const [m, col] of c.items) if (m === n) return col; };
+function el(t, a){ const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; }
+function draw(){
+  svg.innerHTML = '';
+  const X = 90, W = 480; let y = 430;
+  const bc = bread ? colOf(bread) : '#e7e2d6', stroke = 'rgba(0,0,0,.18)';
+  // bottom bread
+  el('rect', { x:X, y:y-46, width:W, height:46, rx:22, fill:bc, stroke, 'stroke-width':3, opacity: bread ? 1 : .45 });
+  y -= 46;
+  const layers = [];
+  ['sauce','meat','cheese','veg'].forEach(k => CATS.find(c => c.k === k).items.forEach(([n]) => { if (state[n] === 'want') layers.push([k, n]); }));
+  const per = layers.length ? Math.min(30, 300 / layers.length) : 0;
+  layers.forEach(([k, n]) => {
+    const col = colOf(n);
+    if (k === 'sauce') { el('path', { d:`M${X+10} ${y} q30 -14 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t50 0 L${X+W-10} ${y+4} L${X+10} ${y+4}z`, fill:col, stroke, 'stroke-width':2 }); y -= Math.max(8, per*0.45); }
+    else if (k === 'meat') { el('rect', { x:X-14, y:y-per, width:W+28, height:per, rx:per/2, fill:col, stroke, 'stroke-width':2 }); if (n === 'bacon') for (let i = 0; i < 6; i++) el('line', { x1:X+i*80, y1:y-per/2, x2:X+i*80+50, y2:y-per/2, stroke:'#f3c3a8', 'stroke-width':4 }); y -= per; }
+    else if (k === 'cheese') { let d = `M${X-20} ${y}`; for (let i = 0; i <= 10; i++) d += ` L${X-20 + i*52} ${y - per - (i%2 ? 10 : 0)}`; d += ` L${X+W+20} ${y}z`; el('path', { d, fill:col, stroke, 'stroke-width':2 }); if (n.startsWith('Swiss')) [120,260,400].forEach(cx => el('circle', { cx:X+cx, cy:y-per/2, r:5, fill:'#e9cf63' })); y -= per; }
+    else {
+      const h = per;
+      if (n === 'lettuce' || n === 'cucumbers' && false) { let d = `M${X-26} ${y}`; for (let i = 0; i <= 12; i++) d += ` Q${X-26 + i*44 + 22} ${y - h - 14} ${X-26 + (i+1)*44} ${y - h + 2}`; d += ` L${X+W+26} ${y}z`; el('path', { d, fill:col, stroke, 'stroke-width':2 }); }
+      else { const r = Math.max(9, h*0.55); for (let i = 0; i < 7; i++) { const cx = X + 30 + i*70, cy = y - r; if (n === 'onions') el('ellipse', { cx, cy, rx:r*1.4, ry:r*0.7, fill:'none', stroke:col, 'stroke-width':6 }); else if (n === 'green peppers' || n === 'jalapeños') el('rect', { x:cx-r*1.3, y:cy-r*0.45, width:r*2.6, height:r*0.9, rx:r*0.45, fill:col, stroke, 'stroke-width':2 }); else { el('ellipse', { cx, cy, rx:r*1.35, ry:r*0.75, fill:col, stroke, 'stroke-width':2 }); if (n === 'olives') el('ellipse', { cx, cy, rx:r*0.5, ry:r*0.3, fill:'#7a7a7a' }); if (n === 'tomatoes') el('ellipse', { cx, cy, rx:r*0.9, ry:r*0.45, fill:'#f07a6c' }); if (n === 'pickles' || n === 'cucumbers') el('ellipse', { cx, cy, rx:r*0.9, ry:r*0.45, fill:'#cfe7a6' }); } } }
+      y -= h;
+    }
+  });
+  // top bread
+  el('path', { d:`M${X} ${y} L${X+W} ${y} Q${X+W} ${y-90} ${X+W/2} ${y-96} Q${X} ${y-90} ${X} ${y}z`, fill:bc, stroke, 'stroke-width':3, opacity: bread ? 1 : .45 });
+  if (bread === 'Italian') for (let i = 0; i < 14; i++) el('circle', { cx:X+60+(i*29)%360, cy:y-24-((i*17)%50), r:3.5, fill:'#5b7d2a' });
+  if (bread === 'wheat') for (let i = 0; i < 12; i++) el('ellipse', { cx:X+70+(i*31)%340, cy:y-22-((i*23)%52), rx:5, ry:2.5, fill:'#e8cfa0' });
+  if (!bread) { const t = el('text', { x:X+W/2, y:y-36, 'text-anchor':'middle', 'font-size':26, fill:'#9aaaa6', 'font-weight':700 }); t.textContent = 'choose the bread'; }
+  const nos = document.getElementById('nos'); nos.innerHTML = '';
+  CATS.forEach(c => c.items.forEach(([n]) => { if (state[n] === 'no') { const d = document.createElement('div'); d.textContent = n; nos.appendChild(d); } }));
+}
+function render(){
+  document.querySelectorAll('.cat').forEach((d, i) => {
+    d.classList.toggle('cur', i === cur);
+    d.querySelectorAll('.it').forEach((b, j) => { const n = CATS[i].items[j][0]; b.classList.toggle('want', CATS[i].one ? bread === n : state[n] === 'want'); b.classList.toggle('no', state[n] === 'no'); });
+  });
+  document.getElementById('q').textContent = CATS[cur].q;
+  document.getElementById('step').textContent = (cur + 1) + ' / ' + CATS.length;
+  document.getElementById('sent').innerHTML = sentence();
+  document.getElementById('ox').textContent = 'List comma before "and": ' + (oxford ? 'ON' : 'OFF');
+  document.getElementById('ox').classList.toggle('on', oxford);
+  draw();
+}
+document.getElementById('say').addEventListener('click', () => document.getElementById('say').classList.toggle('hide'));
+document.getElementById('ox').addEventListener('click', () => { oxford = !oxford; render(); });
+document.getElementById('reset').addEventListener('click', () => { for (const k in state) delete state[k]; bread = null; cur = 0; document.getElementById('say').classList.add('hide'); render(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { cur = Math.min(CATS.length - 1, cur + 1); render(); }
+  else if (e.key === 'ArrowLeft') { cur = Math.max(0, cur - 1); render(); }
+  else if (e.key === 's' || e.key === 'S') document.getElementById('say').classList.toggle('hide');
+  else if (e.key === 'f' || e.key === 'F') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen(); }
+});
+const stage = document.getElementById('stage');
+function fit(){ const sc = Math.min(innerWidth/1600, innerHeight/900); stage.style.transform = 'translate(-50%,-50%) scale(' + sc + ')'; }
+addEventListener('resize', fit); fit(); render();
+</script></body></html>
